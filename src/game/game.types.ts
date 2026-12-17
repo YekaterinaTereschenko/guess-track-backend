@@ -2,6 +2,7 @@ import type { Question } from './build-questions.js'
 
 export interface PlayerScore {
   score: number
+  correct: number
   streak: number
 }
 

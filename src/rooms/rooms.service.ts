@@ -19,11 +19,24 @@ export class RoomsService {
     return code
   }
 
+  private getFreeAvatar(room: Room): number {
+    const taken = room.players.map((player) => player.avatar)
+
+    for (let avatar = 0; avatar < MAX_PLAYERS; avatar++) {
+      if (!taken.includes(avatar)) return avatar
+    }
+
+    throw new Error('Комната заполнена')
+  }
+
   createRoom(playerId: string, nickname: string): Room {
+    if (this.findRoomByPlayer(playerId)) {
+      throw new Error('Вы уже в комнате')
+    }
     const room: Room = {
       code: this.generateCode(),
       hostId: playerId,
-      players: [{ id: playerId, nickname }],
+      players: [{ id: playerId, nickname, avatar: 0 }],
       status: 'lobby',
     }
     this.rooms.set(room.code, room)
@@ -34,12 +47,24 @@ export class RoomsService {
     return this.rooms.get(code)
   }
 
+  findRoomByPlayer(playerId: string): Room | undefined {
+    for (const room of this.rooms.values()) {
+      if (room.players.some((player) => player.id === playerId)) {
+        return room
+      }
+    }
+    return undefined
+  }
+
   toPublicRoom(room: Room): PublicRoom {
     const { game: _game, ...publicRoom } = room
     return publicRoom
   }
 
   joinRoom(code: string, playerId: string, nickname: string): Room {
+    if (this.findRoomByPlayer(playerId)) {
+      throw new Error('Вы уже в комнате')
+    }
     const normalizedCode = code.trim().toUpperCase()
     const room = this.getRoom(normalizedCode)
 
@@ -53,29 +78,25 @@ export class RoomsService {
       throw new Error('Игра уже началась')
     }
 
-    room.players.push({ id: playerId, nickname })
+    room.players.push({ id: playerId, nickname, avatar: this.getFreeAvatar(room) })
     return room
   }
 
   leaveRoom(playerId: string): Room | null {
-    for (const room of this.rooms.values()) {
-      const index = room.players.findIndex((player) => player.id === playerId)
-      if (index === -1) continue
+    const room = this.findRoomByPlayer(playerId)
+    if (!room) return null
 
-      room.players.splice(index, 1)
+    room.players = room.players.filter((player) => player.id !== playerId)
 
-      if (room.players.length === 0) {
-        this.rooms.delete(room.code)
-        return null
-      }
-
-      if (room.hostId === playerId) {
-        room.hostId = room.players[0].id
-      }
-
-      return room
+    if (room.players.length === 0) {
+      this.rooms.delete(room.code)
+      return null
     }
 
-    return null
+    if (room.hostId === playerId) {
+      room.hostId = room.players[0].id
+    }
+
+    return room
   }
-}
+}

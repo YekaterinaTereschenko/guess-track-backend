@@ -8,8 +8,9 @@ import {
 import { Server, Socket } from 'socket.io'
 import { GameService, RESULT_PAUSE, ROUND_TIME } from './game.service.js'
 import { RoomsService } from '../rooms/rooms.service.js'
+import { CLIENT_URL } from '../config.js'
 
-@WebSocketGateway({ cors: { origin: 'http://localhost:5173' } })
+@WebSocketGateway({ cors: { origin: CLIENT_URL } })
 export class GameGateway {
   @WebSocketServer()
   server!: Server
@@ -19,7 +20,7 @@ export class GameGateway {
   constructor(
     private readonly gameService: GameService,
     private readonly roomsService: RoomsService,
-  ) {}
+  ) { }
 
   @SubscribeMessage('game:start')
   async handleStart(
@@ -29,9 +30,9 @@ export class GameGateway {
     try {
       const room = await this.gameService.startGame(
         payload.code,
-        client.id,
+        client.data.playerId,
         payload.genre,
-        payload.rounds,
+        payload.rounds
       )
 
       this.server.to(room.code).emit('room:updated', this.roomsService.toPublicRoom(room))
@@ -44,6 +45,19 @@ export class GameGateway {
     }
   }
 
+  @SubscribeMessage('room:restart')
+  handleRestart(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() payload: { code: string },
+  ) {
+    const room = this.gameService.restartGame(payload.code, client.data.playerId)
+    if (!room) return { ok: false, error: 'Нельзя начать новую игру' }
+
+    this.clearTimer(room.code)
+    this.server.to(room.code).emit('room:updated', this.roomsService.toPublicRoom(room))
+    return { ok: true }
+  }
+
   @SubscribeMessage('answer:submit')
   handleAnswer(
     @ConnectedSocket() client: Socket,
@@ -52,7 +66,7 @@ export class GameGateway {
     try {
       const { room, allAnswered } = this.gameService.submitAnswer(
         payload.code,
-        client.id,
+        client.data.playerId,
         payload.trackId,
       )
 

@@ -3,6 +3,7 @@ import type { GameState } from '../game/game.types.js'
 export interface Player {
   id: string
   nickname: string
+  avatar: number
 }
 
 export type RoomStatus = 'lobby' | 'playing' | 'result' | 'finished'
@@ -17,4 +18,4 @@ export interface Room {
 
 export type PublicRoom = Omit<Room, 'game'>
 
-export const MAX_PLAYERS = 4
+export const MAX_PLAYERS = 4

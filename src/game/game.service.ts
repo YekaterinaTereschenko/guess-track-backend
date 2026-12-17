@@ -18,6 +18,7 @@ export class GameService {
         if (!room) throw new Error('Комната не найдена')
         if (room.hostId !== playerId) throw new Error('Начать игру может только хост')
         if (room.status !== 'lobby') throw new Error('Игра уже идёт')
+        if (![5, 10, 15].includes(rounds)) throw new Error('Неверное количество раундов')
 
         const tracks = await getTracksByGenre(genre)
         const questions = buildQuestions(tracks, rounds)
@@ -25,7 +26,7 @@ export class GameService {
 
         const scores: Record<string, PlayerScore> = {}
         for (const player of room.players) {
-            scores[player.id] = { score: 0, streak: 0 }
+            scores[player.id] = { correct: 0, score: 0, streak: 0 }
         }
 
         room.status = 'playing'
@@ -88,6 +89,7 @@ export class GameService {
             const points = Math.round((100 + speedBonus) * this.getMultiplier(newStreak))
 
             playerScore.score += points
+            playerScore.correct += 1
             playerScore.streak = newStreak
             game.roundPoints[playerId] = points
         } else {
@@ -109,7 +111,7 @@ export class GameService {
         for (const player of room.players) {
             if (!(player.id in game.answers)) {
                 game.answers[player.id] = null
-                game.scores[player.id].streak = 0
+                if (game.scores[player.id]) game.scores[player.id].streak = 0
             }
         }
 
@@ -153,6 +155,15 @@ export class GameService {
         return room
     }
 
+    restartGame(code: string, playerId: string) {
+        const room = this.roomsService.getRoom(code)
+        if (!room || room.status !== 'finished' || room.hostId !== playerId) return null
+
+        room.status = 'lobby'
+        delete room.game
+        return room
+    }
+
     getScoreboard(room: Room) {
         const game = room.game!
 
@@ -160,8 +171,10 @@ export class GameService {
             .map((player) => ({
                 id: player.id,
                 nickname: player.nickname,
+                avatar: player.avatar,
                 score: game.scores[player.id]?.score ?? 0,
                 streak: game.scores[player.id]?.streak ?? 0,
+                correct: game.scores[player.id]?.correct ?? 0
             }))
             .sort((a, b) => b.score - a.score)
     }
