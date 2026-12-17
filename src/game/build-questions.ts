@@ -11,13 +11,10 @@ export function buildQuestions(tracks: Track[], count: number): Question[] {
 
   return roundTracks.flatMap((correct) => {
     const candidates = tracks.filter(
-      (track) =>
-        track.trackId !== correct.trackId && track.trackName !== correct.trackName,
+      (track) => track.trackId !== correct.trackId && track.trackName !== correct.trackName,
     )
 
-    const otherArtists = candidates.filter(
-      (track) => track.artistName !== correct.artistName,
-    )
+    const otherArtists = candidates.filter((track) => track.artistName !== correct.artistName)
     const pool = otherArtists.length >= 3 ? otherArtists : candidates
 
     if (pool.length < 3) return []

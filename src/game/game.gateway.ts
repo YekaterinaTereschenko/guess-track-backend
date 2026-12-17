@@ -20,7 +20,7 @@ export class GameGateway {
   constructor(
     private readonly gameService: GameService,
     private readonly roomsService: RoomsService,
-  ) { }
+  ) {}
 
   @SubscribeMessage('game:start')
   async handleStart(
@@ -32,7 +32,7 @@ export class GameGateway {
         payload.code,
         client.data.playerId,
         payload.genre,
-        payload.rounds
+        payload.rounds,
       )
 
       this.server.to(room.code).emit('room:updated', this.roomsService.toPublicRoom(room))
@@ -46,10 +46,7 @@ export class GameGateway {
   }
 
   @SubscribeMessage('room:restart')
-  handleRestart(
-    @ConnectedSocket() client: Socket,
-    @MessageBody() payload: { code: string },
-  ) {
+  handleRestart(@ConnectedSocket() client: Socket, @MessageBody() payload: { code: string }) {
     const room = this.gameService.restartGame(payload.code, client.data.playerId)
     if (!room) return { ok: false, error: 'Нельзя начать новую игру' }
 
@@ -86,7 +83,10 @@ export class GameGateway {
 
   private startRoundTimer(code: string) {
     this.clearTimer(code)
-    this.timers.set(code, setTimeout(() => this.finishRound(code), ROUND_TIME))
+    this.timers.set(
+      code,
+      setTimeout(() => this.finishRound(code), ROUND_TIME),
+    )
   }
 
   private clearTimer(code: string) {
@@ -104,7 +104,10 @@ export class GameGateway {
     this.server.to(code).emit('room:updated', this.roomsService.toPublicRoom(ended.room))
     this.server.to(code).emit('round:result', ended.result)
 
-    this.timers.set(code, setTimeout(() => this.goToNextRound(code), RESULT_PAUSE))
+    this.timers.set(
+      code,
+      setTimeout(() => this.goToNextRound(code), RESULT_PAUSE),
+    )
   }
 
   private goToNextRound(code: string) {

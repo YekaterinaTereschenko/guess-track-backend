@@ -21,7 +21,7 @@ export class RoomsGateway implements OnGatewayInit, OnGatewayConnection, OnGatew
   constructor(
     private readonly roomsService: RoomsService,
     private readonly sessionsService: SessionsService,
-  ) { }
+  ) {}
 
   afterInit(server: Server) {
     server.use((socket, next) => {
@@ -40,10 +40,7 @@ export class RoomsGateway implements OnGatewayInit, OnGatewayConnection, OnGatew
   }
 
   @SubscribeMessage('room:create')
-  handleCreate(
-    @ConnectedSocket() client: Socket,
-    @MessageBody() payload: { nickname: string },
-  ) {
+  handleCreate(@ConnectedSocket() client: Socket, @MessageBody() payload: { nickname: string }) {
     try {
       const room = this.roomsService.createRoom(client.data.playerId, payload.nickname)
 
